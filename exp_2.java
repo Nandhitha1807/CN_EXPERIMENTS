@@ -1,9 +1,9 @@
 import java.util.Scanner;
 
-public class Main {
+public class SimpleCRC {
 
-    // Perform XOR operation
-    static String xorOperation(String a, String b) {
+    // XOR operation between two binary strings
+    static String xor(String a, String b) {
         StringBuilder result = new StringBuilder();
         for (int i = 1; i < b.length(); i++) {
             result.append(a.charAt(i) == b.charAt(i) ? '0' : '1');
@@ -11,78 +11,76 @@ public class Main {
         return result.toString();
     }
 
-    // Perform Mod-2 Division
-    static String mod2Division(String dividend, String divisor) {
-        int pick = divisor.length();
-        String tmp = dividend.substring(0, pick);
+    // Perform Mod-2 division (like binary long division)
+    static String mod2Div(String dividend, String divisor) {
+        int len = divisor.length();
+        String temp = dividend.substring(0, len);
 
-        while (pick < dividend.length()) {
-            if (tmp.charAt(0) == '1') {
-                tmp = xorOperation(divisor, tmp) + dividend.charAt(pick);
-            } else {
-                tmp = xorOperation("0".repeat(pick), tmp) + dividend.charAt(pick);
-            }
-            pick++;
+        while (len < dividend.length()) {
+            // If leftmost bit is 1, do XOR with divisor, else XOR with 0s
+            if (temp.charAt(0) == '1')
+                temp = xor(divisor, temp) + dividend.charAt(len);
+            else
+                temp = xor("0".repeat(divisor.length()), temp) + dividend.charAt(len);
+            len++;
         }
 
-        if (tmp.charAt(0) == '1') {
-            tmp = xorOperation(divisor, tmp);
-        } else {
-            tmp = xorOperation("0".repeat(divisor.length()), tmp);
-        }
+        // Final step after last bit
+        if (temp.charAt(0) == '1')
+            temp = xor(divisor, temp);
+        else
+            temp = xor("0".repeat(divisor.length()), temp);
 
-        return tmp;
+        return temp;
     }
 
-    // Append CRC to data
-    static String encodeData(String data, String generator) {
-        int l_gen = generator.length();
-        String appended_data = data + "0".repeat(l_gen - 1);
-        String remainder = mod2Division(appended_data, generator);
-        return data + remainder;
+    // Encode data by appending CRC remainder
+    static String encode(String data, String generator) {
+        String appended = data + "0".repeat(generator.length() - 1);
+        String remainder = mod2Div(appended, generator);
+        return data + remainder;  // Final encoded data
     }
 
-    // Verify CRC at receiver
-    static boolean checkData(String received, String generator) {
-        String remainder = mod2Division(received, generator);
+    // Check if received data is error-free
+    static boolean isValid(String received, String generator) {
+        String remainder = mod2Div(received, generator);
         return remainder.equals("0".repeat(generator.length() - 1));
     }
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
+        Scanner sc = new Scanner(System.in);
 
-        System.out.print("Enter binary data to send: ");
-        String data = scanner.nextLine();
+        System.out.print("Enter binary data: ");
+        String data = sc.nextLine();
 
-        System.out.print("Enter generator polynomial (in binary): ");
-        String generator = scanner.nextLine();
+        System.out.print("Enter generator polynomial (binary): ");
+        String generator = sc.nextLine();
 
-        // Sender Side
-        String encoded = encodeData(data, generator);
-        System.out.println("\nEncoded data sent: " + encoded);
+        // Sender side
+        String encoded = encode(data, generator);
+        System.out.println("\nEncoded Data: " + encoded);
 
-        // Simulate transmission
+        // Simulate received data
+        System.out.print("Do you want to introduce error? (y/n): ");
+        char ch = sc.next().charAt(0);
         String received = encoded;
-        System.out.print("Introduce error in received data? (y/n): ");
-        char errorChoice = scanner.next().charAt(0);
 
-        if (errorChoice == 'y' || errorChoice == 'Y') {
-            // Flip first bit to simulate error
-            char[] receivedArray = received.toCharArray();
-            receivedArray[0] = (receivedArray[0] == '0') ? '1' : '0';
-            received = new String(receivedArray);
-            System.out.println("Received data (with error): " + received);
+        if (ch == 'y' || ch == 'Y') {
+            // Flip one bit to simulate an error
+            char[] arr = received.toCharArray();
+            arr[0] = (arr[0] == '0') ? '1' : '0';
+            received = new String(arr);
+            System.out.println("Received Data (with error): " + received);
         } else {
-            System.out.println("Received data (no error): " + received);
+            System.out.println("Received Data (no error): " + received);
         }
 
-        // Receiver Side
-        if (checkData(received, generator)) {
-            System.out.println("\nResult: No Error Detected (Transmission Successful)");
-        } else {
-            System.out.println("\nResult: Error Detected in Received Data!");
-        }
+        // Receiver side
+        if (isValid(received, generator))
+            System.out.println("\n✅ No Error Detected (Transmission Successful)");
+        else
+            System.out.println("\n❌ Error Detected in Received Data!");
 
-        scanner.close();
+        sc.close();
     }
 }
